@@ -1,75 +1,76 @@
-# React + TypeScript + Vite
+# StillAbsent
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+### Every Class Counts (Unfortunately).
 
-Currently, two official plugins are available:
+StillAbsent is a university attendance tracking application designed to help students manage their courses, record daily attendance, and monitor their attendance statistics.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- **Course Management** — Add, edit, and delete courses.
+- **Daily Attendance** — Record attendance for individual courses by date.
+- **Attendance History** — Review previously recorded attendance.
+- **Course-wise Statistics** — Track total classes, presence, absence, and attendance percentages.
+- **Dashboard** — Get an overview of your attendance records.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tech Stack
 
-## Expanding the ESLint configuration
+**Frontend**
+- React
+- TypeScript
+- Tailwind CSS
+- Vite
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+**Backend**
+- Node.js
+- Express.js
+- SQLite
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Getting Started
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### Prerequisites
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- Node.js
+- npm
 
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/arnob1rahman/StillAbsent.git
+cd StillAbsent
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Install dependencies:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
 ```
+
+### Run the application
+
+Start the backend:
+
+```bash
+node server/index.cjs
+```
+
+In a separate terminal, start the frontend:
+
+```bash
+npm run dev
+```
+
+Open the local URL displayed by Vite, usually:
+
+`http://localhost:5173`
+
+## Project Status
+
+Currently developed as a web application. An Android version is planned.
+
+## Author
+
+**Arnob Rahman**
+
+GitHub: [@arnob1rahman](https://github.com/arnob1rahman)
