@@ -6,6 +6,19 @@ StillAbsent is a university attendance tracking application designed to help stu
 
 ## Features
 
+
+## Screenshots
+
+### Dashboard
+![StillAbsent Dashboard](screenshots/dashboard.webp)
+
+### Course Management
+![StillAbsent Courses](screenshots/courses.webp)
+
+### Daily Attendance
+![StillAbsent Attendance](screenshots/attendance.webp)
+
+
 - **Course Management** — Add, edit, and delete courses.
 - **Daily Attendance** — Record attendance for individual courses by date.
 - **Attendance History** — Review previously recorded attendance.
