@@ -17,6 +17,7 @@ import {
   createCourse,
   updateCourse,
   deleteCourse as deleteCourseAPI,
+  deleteAttendanceForDate,
 
 } from './api'
 
@@ -198,6 +199,24 @@ async function saveAttendance() {
 
 function removeLecture(id: number) {
   setDraft(current => current.filter(item => item.id !== id))
+}
+
+async function handleDeleteDay(date: string) {
+  if (!window.confirm(
+    `Delete ALL attendance records for ${date}? This cannot be undone.`
+  )) return
+
+  try {
+    await deleteAttendanceForDate(date)
+
+    const records: Lecture[] = await getAttendance()
+    setHistoryRecords(records)
+
+    alert('Attendance records for this day deleted successfully.')
+  } catch (error) {
+    console.error('Failed to delete daily attendance:', error)
+    alert('Failed to delete attendance. Please try again.')
+  }
 }
 
 async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -715,10 +734,22 @@ const historyDates = Object.keys(groupedHistoryRecords)
               className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/50"
             >
               {/* Date Heading */}
-              <div className="border-b border-zinc-800 p-5">
-                <h3 className="font-semibold">
-                  {formattedDate}
-                </h3>
+              {/* Date Heading */}
+<div className="border-b border-zinc-800 p-5">
+  <div className="flex items-center justify-between gap-3">
+    <h3 className="font-semibold">
+      {formattedDate}
+    </h3>
+
+    <button
+      onClick={() => handleDeleteDay(date)}
+      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-400 hover:bg-red-500/10"
+      title="Delete all attendance records for this day"
+    >
+      <Trash2 size={16} />
+      Delete Day
+    </button>
+  </div>
                 <p className="mt-1 text-xs text-zinc-500">
                   Daily attendance summary
                 </p>

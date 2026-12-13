@@ -190,3 +190,17 @@ if (process.env.STILLABSENT_PRODUCTION === 'true') {
 app.listen(PORT, '127.0.0.1', () => {
   console.log(`StillAbsent server running on port ${PORT}`)
 })
+
+// Delete attendance for a specific date
+app.delete('/api/attendance/:date', (req, res) => {
+  const { date } = req.params
+
+  const result = db.prepare(
+    'DELETE FROM attendance WHERE date = ?'
+  ).run(date)
+
+  res.json({
+    message: 'Attendance for this date deleted successfully',
+    deleted: result.changes
+  })
+})

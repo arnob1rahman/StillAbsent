@@ -69,3 +69,12 @@ export async function saveAttendance(
   if (!response.ok) throw new Error('Failed to save attendance')
   return response.json()
 }
+// Delete attendance for a specific date
+export async function deleteAttendanceForDate(date: string) {
+  const response = await fetch(`${API_URL}/attendance/${date}`, {
+    method: 'DELETE',
+  })
+
+  if (!response.ok) throw new Error('Failed to delete attendance')
+  return response.json()
+}
