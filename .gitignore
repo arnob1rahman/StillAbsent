@@ -27,3 +27,11 @@ Thumbs.db
 # Editor settings
 .vscode/*
 !.vscode/extensions.json
+
+# Electron build output
+release/
+
+# Keep the custom app icon
+!build/
+build/*
+!build/icon.ico

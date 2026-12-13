@@ -41,14 +41,30 @@ function App() {
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [credits, setCredits] = useState('')
-  const [attendance, setAttendance] = useState<Lecture[]>([])
   const [historyRecords, setHistoryRecords] = useState<Lecture[]>([])
+  const [historyCourseFilter, setHistoryCourseFilter] = useState('all')
+  const [historyStartDate, setHistoryStartDate] = useState('')
+  const [historyEndDate, setHistoryEndDate] = useState('')
 
-const [selectedDate, setSelectedDate] = useState(
-  new Date().toISOString().slice(0, 10)
-)
+function getLocalDate() {
+  const date = new Date()
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
+const [selectedDate, setSelectedDate] = useState(getLocalDate())
 
 const [draft, setDraft] = useState<Lecture[]>([])
+useEffect(() => {
+  const interval = setInterval(() => {
+    setSelectedDate(getLocalDate())
+  }, 60000)
+
+  return () => clearInterval(interval)
+}, [])
 useEffect(() => {
   getCourses()
     .then(setCourses)
@@ -68,19 +84,15 @@ useEffect(() => {
 }, [])
 
 useEffect(() => {
-  getAttendance()
-    .then((records: Lecture[]) => {
-      setAttendance(
-        records.filter(record => record.date === selectedDate)
-      )
-    })
-    .catch(error => {
-      console.error('Failed to load attendance:', error)
-    })
-}, [selectedDate])
-const totalLectures = attendance.length
+  const recordsForDate = historyRecords
+    .filter(record => record.date === selectedDate)
+    .map(record => ({ ...record }))
 
-const attendedLectures = attendance.filter(
+  setDraft(recordsForDate)
+}, [historyRecords, selectedDate])
+const totalLectures = historyRecords.length
+
+const attendedLectures = historyRecords.filter(
   item => item.status === 'Present'
 ).length
 const courseStats = courses.map(course => {
@@ -101,7 +113,7 @@ const courseStats = courses.map(course => {
   const percentage = total > 0
     ? Math.round((present / total) * 100)
     : 0
-
+ 
   return {
     ...course,
     total,
@@ -169,8 +181,13 @@ async function saveAttendance() {
       }))
     )
 
-    const records = await getAttendance()
-    setAttendance(records)
+    const records: Lecture[] = await getAttendance()
+
+    setHistoryRecords(records)
+
+    setDraft(
+      records.filter(record => record.date === selectedDate)
+    )
 
     alert('Attendance saved successfully!')
   } catch (error) {
@@ -213,6 +230,35 @@ async function handleSubmit(e: FormEvent<HTMLFormElement>) {
   }
 }
 
+const filteredHistoryRecords = historyRecords
+  .filter(record => {
+    const matchesCourse =
+      historyCourseFilter === 'all' ||
+      record.courseId === Number(historyCourseFilter)
+
+    const matchesStartDate =
+      !historyStartDate || record.date >= historyStartDate
+
+    const matchesEndDate =
+      !historyEndDate || record.date <= historyEndDate
+
+    return matchesCourse && matchesStartDate && matchesEndDate
+  })
+  .sort((a, b) => b.date.localeCompare(a.date))
+
+const groupedHistoryRecords = filteredHistoryRecords.reduce<
+  Record<string, Lecture[]>
+>((groups, record) => {
+  if (!groups[record.date]) {
+    groups[record.date] = []
+  }
+
+  groups[record.date].push(record)
+  return groups
+}, {})
+
+const historyDates = Object.keys(groupedHistoryRecords)
+  .sort((a, b) => b.localeCompare(a))
   return (
     <div className="min-h-screen bg-zinc-950 text-white">
       <aside className="fixed left-0 top-0 hidden h-screen w-64 border-r border-zinc-800 bg-zinc-950 p-6 md:block">
@@ -570,6 +616,7 @@ async function handleSubmit(e: FormEvent<HTMLFormElement>) {
             </button>
           </>
         )}
+
 {activePage === 'History' && (
   <>
     <PageHeader
@@ -577,36 +624,171 @@ async function handleSubmit(e: FormEvent<HTMLFormElement>) {
       subtitle="Review your previous attendance records."
     />
 
-    {historyRecords.length === 0 ? (
-      <EmptyState message="No attendance records found yet." />
+    {/* Filters */}
+    <section className="mb-6 rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
+      <h3 className="mb-4 font-semibold">Filter Records</h3>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <label className="text-sm text-zinc-400">
+          Course
+          <select
+            value={historyCourseFilter}
+            onChange={e => setHistoryCourseFilter(e.target.value)}
+            className="field mt-2"
+          >
+            <option value="all">All Courses</option>
+            {courses.map(course => (
+              <option key={course.id} value={String(course.id)}>
+                {course.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="text-sm text-zinc-400">
+          From Date
+          <input
+            type="date"
+            value={historyStartDate}
+            onChange={e => setHistoryStartDate(e.target.value)}
+            className="field mt-2"
+          />
+        </label>
+
+        <label className="text-sm text-zinc-400">
+          To Date
+          <input
+            type="date"
+            value={historyEndDate}
+            onChange={e => setHistoryEndDate(e.target.value)}
+            className="field mt-2"
+          />
+        </label>
+      </div>
+
+      <button
+        onClick={() => {
+          setHistoryCourseFilter('all')
+          setHistoryStartDate('')
+          setHistoryEndDate('')
+        }}
+        className="mt-4 text-sm text-red-400 hover:text-red-300"
+      >
+        Clear Filters
+      </button>
+    </section>
+
+    {/* History Records */}
+    {historyDates.length === 0 ? (
+      <EmptyState message="No attendance records found for these filters." />
     ) : (
-      <div className="space-y-3">
-        {historyRecords.map(record => {
-          const course = courses.find(
-            item => item.id === record.courseId
+      <div className="space-y-6">
+        {historyDates.map(date => {
+          const records = groupedHistoryRecords[date]
+
+          const present = records.filter(
+            record => record.status === 'Present'
+          ).length
+
+          const absent = records.filter(
+            record => record.status === 'Absent'
+          ).length
+
+          const percentage = Math.round(
+            (present / records.length) * 100
           )
+
+          const [year, month, day] = date.split('-').map(Number)
+
+          const formattedDate = new Date(
+            year, month - 1, day
+          ).toLocaleDateString('en-GB', {
+            weekday: 'long',
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric',
+          })
 
           return (
             <section
-              key={record.id}
-              className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/50 p-5"
+              key={date}
+              className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/50"
             >
-              <div>
+              {/* Date Heading */}
+              <div className="border-b border-zinc-800 p-5">
                 <h3 className="font-semibold">
-                  {course?.name || 'Unknown Course'}
+                  {formattedDate}
                 </h3>
-                <p className="mt-1 text-sm text-zinc-500">
-                  {course?.code || '—'} · {record.date}
+                <p className="mt-1 text-xs text-zinc-500">
+                  Daily attendance summary
                 </p>
+
+                {/* Daily Statistics */}
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="rounded-lg bg-zinc-800 p-3">
+                    <p className="text-xs text-zinc-400">Lectures</p>
+                    <p className="mt-1 text-xl font-semibold">
+                      {records.length}
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg bg-zinc-800 p-3">
+                    <p className="text-xs text-zinc-400">Present</p>
+                    <p className="mt-1 text-xl font-semibold text-emerald-400">
+                      {present}
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg bg-zinc-800 p-3">
+                    <p className="text-xs text-zinc-400">Absent</p>
+                    <p className="mt-1 text-xl font-semibold text-red-400">
+                      {absent}
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg bg-zinc-800 p-3">
+                    <p className="text-xs text-zinc-400">Attendance</p>
+                    <p className="mt-1 text-xl font-semibold">
+                      {percentage}%
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <span className={
-                record.status === 'Present'
-                  ? 'rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400'
-                  : 'rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400'
-              }>
-                {record.status}
-              </span>
+              {/* Course Records */}
+              <div className="divide-y divide-zinc-800">
+                {records.map(record => {
+                  const course = courses.find(
+                    item => item.id === record.courseId
+                  )
+
+                  return (
+                    <div
+                      key={record.id}
+                      className="flex items-center justify-between gap-3 p-4"
+                    >
+                      <div>
+                        <h4 className="text-sm font-medium">
+                          {course?.name || 'Unknown Course'}
+                        </h4>
+                        <p className="mt-1 text-xs text-zinc-500">
+                          {course?.code || '—'}
+                        </p>
+                      </div>
+
+                      <span
+                        className={
+                          record.status === 'Present'
+                            ? 'rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400'
+                            : 'rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400'
+                        }
+                      >
+                        {record.status}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
             </section>
           )
         })}
@@ -614,6 +796,7 @@ async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     )}
   </>
 )}
+
 
         {activePage ==='Settings' && (
           <>

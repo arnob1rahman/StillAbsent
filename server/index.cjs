@@ -3,8 +3,8 @@ const Database = require('better-sqlite3')
 const path = require('path')
 
 const app = express()
-const db = new Database(path.join(__dirname, 'stillabsent.db'))
-
+const dbPath = process.env.STILLABSENT_DB_PATH || path.join(__dirname, 'stillabsent.db')
+const db = new Database(dbPath)
 app.use(express.json())
 
 // Create database tables
@@ -172,9 +172,21 @@ insert.run(lecture.courseId, date, lecture.status)
     res.status(400).json({ error: error.message })
   }
 })
-
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok' })
+})
 const PORT = 3000
 
-app.listen(PORT, '0.0.0.0', () => {
+if (process.env.STILLABSENT_PRODUCTION === 'true') {
+  const distPath = path.join(__dirname, '../dist')
+
+  app.use(express.static(distPath))
+
+  app.get(/.*/, (req, res) => {
+    res.sendFile(path.join(distPath, 'index.html'))
+  })
+}
+
+app.listen(PORT, '127.0.0.1', () => {
   console.log(`StillAbsent server running on port ${PORT}`)
 })
